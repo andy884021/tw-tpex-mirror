@@ -7,6 +7,25 @@ Writes byte-identical source JSON:
   tpex_YYYYMMDD.csv                                      (human-readable summary)"""
 import sys,json,csv,urllib.request,time
 d=sys.argv[1]; ds=d.replace('-','/'); ymd=d.replace('-','')
+# c1207: TWSE 上市 mirror (MI_INDEX + T86 raw bytes). Strictly non-fatal: never changes TPEx outputs or exit codes.
+def twse_mirror(ymd):
+    for name,u in (('twse_mi_%s.json'%ymd,'https://www.twse.com.tw/exchangeReport/MI_INDEX?date=%s&response=json&type=ALLBUT0999'%ymd),
+                   ('twse_t86_%s.json'%ymd,'https://www.twse.com.tw/rwd/zh/fund/T86?date=%s&selectType=ALLBUT0999&response=json'%ymd)):
+        try:
+            body=None
+            for i in range(3):
+                try:
+                    body=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json'}),timeout=60).read(); break
+                except Exception as e:
+                    print('twse retry',name,e,file=sys.stderr); time.sleep(5)
+            if body is None: continue
+            j=json.loads(body.decode('utf-8'))
+            if j.get('stat')!='OK' or str(j.get('date'))!=ymd: print('twse skip',name,j.get('stat'),j.get('date'),file=sys.stderr); continue
+            open(name,'wb').write(body); print('twse',name,len(body),'bytes')
+        except Exception as e:
+            print('twse error',name,e,file=sys.stderr)
+try: twse_mirror(ymd)
+except Exception as e: print('twse suppressed',e,file=sys.stderr)
 def get(u):
     err=None
     for i in range(3):
