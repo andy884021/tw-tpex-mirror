@@ -2,9 +2,12 @@ name: tpex-daily
 on:
   schedule:
     - cron: '0 8,9,10,12 * * 1-5'   # 16:00/17:00/18:00/20:00 Taipei, retries; idempotent
+    - cron: '7 7 * * 1-5'            # 15:07 Taipei (off the hour: GitHub may skip/delay :00 runs)
+    - cron: '7,37 8-14 * * 1-5'     # 16:07/16:37 ... 22:07/22:37 Taipei; idempotent
   workflow_dispatch:
     inputs: {date: {description: 'YYYY-MM-DD (optional)', required: false}}
 permissions: {contents: write}
+concurrency: {group: tpex-daily, cancel-in-progress: false}
 jobs:
   fetch:
     runs-on: ubuntu-latest
